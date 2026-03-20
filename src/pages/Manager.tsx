@@ -315,7 +315,28 @@ const Manager = () => {
               />
             </div>
 
-            {taskRows.length === 0 ? (
+            {taskRows.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() => exportTaskRowsToCSV(taskRows, `tasks-${taskViewMonth}.csv`)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-card px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors active:scale-95"
+                >
+                  <Download className="h-3.5 w-3.5" /> CSV
+                </button>
+                <button
+                  onClick={() => exportTaskRowsToExcel(taskRows, `tasks-${taskViewMonth}.xlsx`)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-card px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors active:scale-95"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5" /> Excel
+                </button>
+                <button
+                  onClick={() => exportTaskRowsToPDF(taskRows, `tasks-${taskViewMonth}.pdf`)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-input bg-card px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors active:scale-95"
+                >
+                  <FileText className="h-3.5 w-3.5" /> PDF
+                </button>
+              </div>
+            )}
               <div className="rounded-xl border bg-card p-8 text-center">
                 <ClipboardList className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
                 <p className="text-sm text-muted-foreground">No task records found.</p>
