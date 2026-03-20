@@ -181,6 +181,10 @@ export function getRecordsForMonth(name: string, yearMonth: string): DayRecord[]
   return getAllRecords().filter(r => r.employeeName === name && r.date.startsWith(yearMonth));
 }
 
+export function getAllRecordsForMonth(yearMonth: string): DayRecord[] {
+  return getAllRecords().filter(r => r.date.startsWith(yearMonth));
+}
+
 export function formatTime(iso: string | null): string {
   if (!iso) return "--:--";
   return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
