@@ -5,10 +5,13 @@ import {
   getAllRecordsForMonth, formatTime, getDuration, generateReport, getTodayStr, logout,
   type DayRecord,
 } from "@/lib/storage";
-import { LogOut, Calendar, Users, BarChart3, ClipboardList } from "lucide-react";
+import { LogOut, Calendar, Users, BarChart3, ClipboardList, Download, FileText, FileSpreadsheet } from "lucide-react";
 import {
   Table, TableHeader, TableBody, TableHead, TableRow, TableCell,
 } from "@/components/ui/table";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import * as XLSX from "xlsx";
 
 interface TaskRow {
   no: number | null;
