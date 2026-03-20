@@ -2,20 +2,106 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   getCurrentUser, getEmployees, getRecordsForDate, getRecordsForMonth,
-  formatTime, getDuration, generateReport, getTodayStr, logout,
+  getAllRecordsForMonth, formatTime, getDuration, generateReport, getTodayStr, logout,
   type DayRecord,
 } from "@/lib/storage";
-import { LogOut, Calendar, Users, BarChart3 } from "lucide-react";
+import { LogOut, Calendar, Users, BarChart3, ClipboardList } from "lucide-react";
+import {
+  Table, TableHeader, TableBody, TableHead, TableRow, TableCell,
+} from "@/components/ui/table";
+
+interface TaskRow {
+  no: number | null;
+  employeeName: string | null;
+  task: string;
+  module: string;
+  startDate: string;
+  status: string;
+}
+
+function buildTaskRows(records: DayRecord[]): TaskRow[] {
+  // Group records by employee
+  const byEmployee = new Map<string, DayRecord[]>();
+  for (const rec of records) {
+    const list = byEmployee.get(rec.employeeName) || [];
+    list.push(rec);
+    byEmployee.set(rec.employeeName, list);
+  }
+
+  const rows: TaskRow[] = [];
+  let serialNo = 1;
+
+  for (const [empName, empRecords] of byEmployee) {
+    // Sort by date
+    empRecords.sort((a, b) => a.date.localeCompare(b.date));
+    let isFirstRowForEmployee = true;
+
+    for (const rec of empRecords) {
+      const dateStr = rec.date.split("-").reverse().join("-"); // DD-MM-YYYY
+      let isFirstRowForDate = true;
+
+      if (rec.tasks.length === 0) {
+        // Day with no tasks
+        rows.push({
+          no: serialNo,
+          employeeName: isFirstRowForEmployee ? empName : null,
+          task: "",
+          module: "",
+          startDate: dateStr,
+          status: "",
+        });
+        isFirstRowForEmployee = false;
+        serialNo++;
+        continue;
+      }
+
+      for (const task of rec.tasks) {
+        if (task.subtasks.length === 0) {
+          // Main task with no subtasks
+          rows.push({
+            no: isFirstRowForDate ? serialNo : null,
+            employeeName: isFirstRowForEmployee ? empName : null,
+            task: task.title,
+            module: "",
+            startDate: dateStr,
+            status: "",
+          });
+          isFirstRowForEmployee = false;
+          isFirstRowForDate = false;
+        } else {
+          for (const sub of task.subtasks) {
+            rows.push({
+              no: isFirstRowForDate ? serialNo : null,
+              employeeName: isFirstRowForEmployee ? empName : null,
+              task: sub.title,
+              module: task.title,
+              startDate: dateStr,
+              status: sub.status === "done" ? "Done" : "In progress",
+            });
+            isFirstRowForEmployee = false;
+            isFirstRowForDate = false;
+          }
+        }
+      }
+      serialNo++;
+    }
+  }
+
+  return rows;
+}
 
 const Manager = () => {
   const navigate = useNavigate();
   const name = getCurrentUser();
-  const [tab, setTab] = useState<"daily" | "monthly">("daily");
+  const [tab, setTab] = useState<"daily" | "monthly" | "tasks">("daily");
   const [selectedDate, setSelectedDate] = useState(getTodayStr());
   const [selectedMonth, setSelectedMonth] = useState(getTodayStr().slice(0, 7));
+  const [taskViewMonth, setTaskViewMonth] = useState(getTodayStr().slice(0, 7));
+  const [taskViewEmployee, setTaskViewEmployee] = useState("");
   const [selectedEmployee, setSelectedEmployee] = useState("");
   const [dailyRecords, setDailyRecords] = useState<DayRecord[]>([]);
   const [monthlyRecords, setMonthlyRecords] = useState<DayRecord[]>([]);
+  const [taskRows, setTaskRows] = useState<TaskRow[]>([]);
   const [expandedReport, setExpandedReport] = useState<string | null>(null);
 
   const employees = getEmployees();
@@ -33,6 +119,16 @@ const Manager = () => {
       setMonthlyRecords(getRecordsForMonth(selectedEmployee, selectedMonth));
     }
   }, [selectedEmployee, selectedMonth]);
+
+  useEffect(() => {
+    let records: DayRecord[];
+    if (taskViewEmployee) {
+      records = getRecordsForMonth(taskViewEmployee, taskViewMonth);
+    } else {
+      records = getAllRecordsForMonth(taskViewMonth);
+    }
+    setTaskRows(buildTaskRows(records));
+  }, [taskViewMonth, taskViewEmployee]);
 
   const handleLogout = () => { logout(); navigate("/"); };
 
@@ -53,7 +149,7 @@ const Manager = () => {
   return (
     <div className="min-h-screen pb-12">
       <header className="sticky top-0 z-10 border-b bg-card/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <div>
             <h1 className="text-lg font-bold">Manager View</h1>
             <p className="text-xs text-muted-foreground">Welcome, {name}</p>
@@ -64,20 +160,26 @@ const Manager = () => {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 pt-6 space-y-6">
+      <main className="mx-auto max-w-5xl px-4 pt-6 space-y-6">
         {/* Tabs */}
         <div className="flex gap-1 rounded-lg bg-muted p-1">
           <button
             onClick={() => setTab("daily")}
-            className={`flex-1 flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-all ${tab === "daily" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            className={`flex-1 flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-all ${tab === "daily" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
-            <Calendar className="h-4 w-4" /> Daily Reports
+            <Calendar className="h-4 w-4" /> Daily
+          </button>
+          <button
+            onClick={() => setTab("tasks")}
+            className={`flex-1 flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-all ${tab === "tasks" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            <ClipboardList className="h-4 w-4" /> Task View
           </button>
           <button
             onClick={() => setTab("monthly")}
-            className={`flex-1 flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-all ${tab === "monthly" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            className={`flex-1 flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-all ${tab === "monthly" ? "bg-card shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
-            <BarChart3 className="h-4 w-4" /> Monthly Summary
+            <BarChart3 className="h-4 w-4" /> Monthly
           </button>
         </div>
 
@@ -128,6 +230,78 @@ const Manager = () => {
                 )}
               </div>
             ))}
+          </section>
+        )}
+
+        {/* Task View */}
+        {tab === "tasks" && (
+          <section className="space-y-4 animate-fade-up">
+            <div className="flex flex-wrap gap-3">
+              <select
+                value={taskViewEmployee}
+                onChange={e => setTaskViewEmployee(e.target.value)}
+                className="rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/30"
+              >
+                <option value="">All Employees</option>
+                {employees.map(emp => (
+                  <option key={emp} value={emp}>{emp}</option>
+                ))}
+              </select>
+              <input
+                type="month"
+                value={taskViewMonth}
+                onChange={e => setTaskViewMonth(e.target.value)}
+                className="rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/30"
+              />
+            </div>
+
+            {taskRows.length === 0 ? (
+              <div className="rounded-xl border bg-card p-8 text-center">
+                <ClipboardList className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
+                <p className="text-sm text-muted-foreground">No task records found.</p>
+              </div>
+            ) : (
+              <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-muted/60">
+                      <TableHead className="w-12 text-center font-semibold">NO</TableHead>
+                      <TableHead className="w-36 font-semibold">EMPLOYEE</TableHead>
+                      <TableHead className="font-semibold">TASK</TableHead>
+                      <TableHead className="w-32 font-semibold">MODULE</TableHead>
+                      <TableHead className="w-28 font-semibold">DATE</TableHead>
+                      <TableHead className="w-28 font-semibold">STATUS</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {taskRows.map((row, i) => (
+                      <TableRow key={i} className={row.no !== null ? "border-t" : ""}>
+                        <TableCell className="text-center tabular-nums text-muted-foreground font-medium">
+                          {row.no ?? ""}
+                        </TableCell>
+                        <TableCell className="font-semibold">
+                          {row.employeeName ?? ""}
+                        </TableCell>
+                        <TableCell>{row.task}</TableCell>
+                        <TableCell className="text-muted-foreground text-xs">{row.module}</TableCell>
+                        <TableCell className="tabular-nums text-xs">{row.no !== null ? row.startDate : ""}</TableCell>
+                        <TableCell>
+                          {row.status && (
+                            <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
+                              row.status === "Done"
+                                ? "bg-emerald-500/10 text-emerald-600"
+                                : "bg-amber-500/10 text-amber-600"
+                            }`}>
+                              {row.status}
+                            </span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
           </section>
         )}
 
