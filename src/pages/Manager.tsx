@@ -93,6 +93,63 @@ function buildTaskRows(records: DayRecord[]): TaskRow[] {
   return rows;
 }
 
+function exportTaskRowsToCSV(rows: TaskRow[], filename: string) {
+  const header = "NO,EMPLOYEE NAME,TASK,MODULE,START DATE,STATUS\n";
+  const csv = header + rows.map(r =>
+    [r.no ?? "", r.employeeName ?? "", `"${r.task.replace(/"/g, '""')}"`, `"${r.module.replace(/"/g, '""')}"`, r.no !== null ? r.startDate : "", r.status].join(",")
+  ).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+}
+
+function exportTaskRowsToExcel(rows: TaskRow[], filename: string) {
+  const data = rows.map(r => ({
+    NO: r.no ?? "",
+    "EMPLOYEE NAME": r.employeeName ?? "",
+    TASK: r.task,
+    MODULE: r.module,
+    "START DATE": r.no !== null ? r.startDate : "",
+    STATUS: r.status,
+  }));
+  const ws = XLSX.utils.json_to_sheet(data);
+  ws["!cols"] = [{ wch: 5 }, { wch: 18 }, { wch: 50 }, { wch: 16 }, { wch: 12 }, { wch: 12 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Tasks");
+  XLSX.writeFile(wb, filename);
+}
+
+function exportTaskRowsToPDF(rows: TaskRow[], filename: string) {
+  const doc = new jsPDF({ orientation: "landscape" });
+  doc.setFontSize(14);
+  doc.text("Task Report", 14, 15);
+  autoTable(doc, {
+    startY: 22,
+    head: [["NO", "EMPLOYEE NAME", "TASK", "MODULE", "START DATE", "STATUS"]],
+    body: rows.map(r => [
+      r.no ?? "",
+      r.employeeName ?? "",
+      r.task,
+      r.module,
+      r.no !== null ? r.startDate : "",
+      r.status,
+    ]),
+    styles: { fontSize: 8, cellPadding: 2 },
+    headStyles: { fillColor: [41, 128, 185] },
+    columnStyles: {
+      0: { cellWidth: 12 },
+      1: { cellWidth: 35 },
+      2: { cellWidth: 90 },
+      3: { cellWidth: 30 },
+      4: { cellWidth: 25 },
+      5: { cellWidth: 22 },
+    },
+  });
+  doc.save(filename);
+}
+
 const Manager = () => {
   const navigate = useNavigate();
   const name = getCurrentUser();
