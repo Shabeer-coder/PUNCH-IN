@@ -337,6 +337,8 @@ const Manager = () => {
                 </button>
               </div>
             )}
+
+            {taskRows.length === 0 ? (
               <div className="rounded-xl border bg-card p-8 text-center">
                 <ClipboardList className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
                 <p className="text-sm text-muted-foreground">No task records found.</p>
