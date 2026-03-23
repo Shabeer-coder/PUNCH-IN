@@ -241,14 +241,32 @@ const Dashboard = () => {
                   {/* Subtasks */}
                   {isExpanded && (
                     <div className="border-t px-3 py-2 space-y-1.5">
-                      {task.subtasks.map(sub => (
+                      {task.subtasks.map(sub => {
+                        const statusConfig: Record<SubtaskStatus, { bg: string; text: string; label: string }> = {
+                          "done": { bg: "bg-status-done", text: "text-white", label: "Done" },
+                          "in-progress": { bg: "bg-status-progress", text: "text-white", label: "In Progress" },
+                          "paused": { bg: "bg-muted", text: "text-muted-foreground", label: "Paused" },
+                        };
+                        const cfg = statusConfig[sub.status];
+
+                        return (
                         <div key={sub.id} className="flex items-center gap-2 pl-6 group">
-                          <button
-                            onClick={() => { if (!record.punchOut) { toggleSubtaskStatus(name, today, task.id, sub.id); reload(); } }}
-                            className={`h-4 w-4 rounded-sm border flex items-center justify-center transition-colors shrink-0 ${sub.status === "done" ? "bg-status-done border-status-done text-white" : "border-status-progress bg-status-progress/10"}`}
-                          >
-                            {sub.status === "done" && <Check className="h-3 w-3" />}
-                          </button>
+                          {/* Status dropdown */}
+                          {!record.punchOut ? (
+                            <select
+                              value={sub.status}
+                              onChange={e => { setSubtaskStatus(name, today, task.id, sub.id, e.target.value as SubtaskStatus); reload(); }}
+                              className={`rounded px-1.5 py-0.5 text-[11px] font-semibold border-none outline-none cursor-pointer ${cfg.bg} ${cfg.text}`}
+                            >
+                              <option value="in-progress">In Progress</option>
+                              <option value="paused">Paused</option>
+                              <option value="done">Done</option>
+                            </select>
+                          ) : (
+                            <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${cfg.bg} ${cfg.text}`}>
+                              {cfg.label}
+                            </span>
+                          )}
 
                           {editingSubtask === sub.id ? (
                             <div className="flex flex-1 items-center gap-1">
@@ -258,7 +276,7 @@ const Dashboard = () => {
                             </div>
                           ) : (
                             <>
-                              <span className={`flex-1 text-sm ${sub.status === "done" ? "line-through text-muted-foreground" : ""}`}>
+                              <span className={`flex-1 text-sm ${sub.status === "done" ? "line-through text-muted-foreground" : sub.status === "paused" ? "text-muted-foreground italic" : ""}`}>
                                 {sub.title}
                               </span>
                               {!record.punchOut && (
@@ -270,7 +288,8 @@ const Dashboard = () => {
                             </>
                           )}
                         </div>
-                      ))}
+                        );
+                      })}
 
                       {/* Add subtask */}
                       {!record.punchOut && (
