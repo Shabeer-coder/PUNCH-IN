@@ -135,7 +135,7 @@ export function addSubtask(name: string, date: string, taskId: string, title: st
   }));
 }
 
-export function toggleSubtaskStatus(name: string, date: string, taskId: string, subtaskId: string) {
+export function setSubtaskStatus(name: string, date: string, taskId: string, subtaskId: string, status: SubtaskStatus) {
   updateRecord(name, date, r => ({
     ...r,
     tasks: r.tasks.map(t =>
@@ -144,13 +144,25 @@ export function toggleSubtaskStatus(name: string, date: string, taskId: string, 
             ...t,
             subtasks: t.subtasks.map(s =>
               s.id === subtaskId
-                ? { ...s, status: s.status === "done" ? "in-progress" : "done" }
+                ? { ...s, status }
                 : s
             ),
           }
         : t
     ),
   }));
+}
+
+// Keep backward compat
+export function toggleSubtaskStatus(name: string, date: string, taskId: string, subtaskId: string) {
+  const record = getRecord(name, date);
+  if (!record) return;
+  const task = record.tasks.find(t => t.id === taskId);
+  if (!task) return;
+  const sub = task.subtasks.find(s => s.id === subtaskId);
+  if (!sub) return;
+  const next: SubtaskStatus = sub.status === "done" ? "in-progress" : sub.status === "in-progress" ? "done" : "in-progress";
+  setSubtaskStatus(name, date, taskId, subtaskId, next);
 }
 
 export function deleteSubtask(name: string, date: string, taskId: string, subtaskId: string) {
