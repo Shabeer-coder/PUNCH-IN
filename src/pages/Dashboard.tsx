@@ -2,10 +2,10 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   getCurrentUser, getTodayStr, getOrCreateRecord, punchIn, punchOut,
-  addMainTask, deleteMainTask, editMainTask, addSubtask, toggleSubtaskStatus,
+  addMainTask, deleteMainTask, editMainTask, addSubtask, setSubtaskStatus,
   deleteSubtask, editSubtask, generateReport, hasUnfinishedTasks, formatTime,
   getDuration, getRecord, logout,
-  type DayRecord, type MainTask,
+  type DayRecord, type MainTask, type SubtaskStatus,
 } from "@/lib/storage";
 import {
   LogOut, Clock, Plus, Trash2, Pencil, Check, X, ChevronDown, ChevronRight, Copy,
