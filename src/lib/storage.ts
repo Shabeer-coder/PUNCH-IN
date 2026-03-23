@@ -1,7 +1,9 @@
+export type SubtaskStatus = "in-progress" | "paused" | "done";
+
 export interface Subtask {
   id: string;
   title: string;
-  status: "in-progress" | "done";
+  status: SubtaskStatus;
 }
 
 export interface MainTask {
