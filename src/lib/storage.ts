@@ -220,7 +220,7 @@ export function generateReport(record: DayRecord): string {
   for (const task of record.tasks) {
     report += `\n🔹 ${task.title}\n`;
     for (const sub of task.subtasks) {
-      const icon = sub.status === "done" ? "✅" : "🔶";
+      const icon = sub.status === "done" ? "✅" : sub.status === "paused" ? "⏸️" : "🔶";
       report += `   ${icon} ${sub.title}\n`;
     }
   }
